@@ -31,6 +31,7 @@ export default function Presenca() {
   const [aulas, setAulas] = useState([]);
   const [aulaId, setAulaId] = useState('');
   const [alunos, setAlunos] = useState([]);
+  const [todasPresencas, setTodasPresencas] = useState([]);
   const [presencas, setPresencas] = useState({});
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -55,61 +56,51 @@ export default function Presenca() {
 
   useEffect(() => {
     if (!turmaId) return;
-    async function carregarAulas() {
-      const { data: a, error } = await supabase
-        .from('aulas')
-        .select('id, data, tema')
-        .eq('turma_id', turmaId)
-        .order('data', { ascending: true });
-      if (error) {
-        setErro(error.message);
-        return;
-      }
-      setAulas(a || []);
-      setAulaId(a && a.length > 0 ? a[0].id : '');
-    }
-    carregarAulas();
-  }, [turmaId]);
-
-  useEffect(() => {
-    async function carregarAlunos() {
-      if (!turmaId) return;
-      const { data: m, error } = await supabase
-        .from('matriculas')
-        .select('alunos(id, nome)')
-        .eq('turma_id', turmaId)
-        .in('status', ['confirmada', 'concluida']);
-      if (error) {
-        setErro(error.message);
-        return;
-      }
+    async function carregarTudo() {
+      setErro('');
+      const [{ data: a }, { data: m }] = await Promise.all([
+        supabase
+          .from('aulas')
+          .select('id, data, tema')
+          .eq('turma_id', turmaId)
+          .order('data', { ascending: true }),
+        supabase
+          .from('matriculas')
+          .select('alunos(id, nome)')
+          .eq('turma_id', turmaId)
+          .in('status', ['confirmada', 'concluida']),
+      ]);
+      const listaAulas = a || [];
+      setAulas(listaAulas);
+      setAulaId(listaAulas.length > 0 ? listaAulas[0].id : '');
       setAlunos((m || []).map((x) => x.alunos).filter(Boolean));
+
+      if (listaAulas.length > 0) {
+        const { data: p } = await supabase
+          .from('presencas')
+          .select('aula_id, aluno_id, situacao')
+          .in('aula_id', listaAulas.map((x) => x.id));
+        setTodasPresencas(p || []);
+      } else {
+        setTodasPresencas([]);
+      }
     }
-    carregarAlunos();
+    carregarTudo();
   }, [turmaId]);
 
   useEffect(() => {
-    async function carregarPresencas() {
-      if (!aulaId) {
-        setPresencas({});
-        return;
-      }
-      const { data: p, error } = await supabase
-        .from('presencas')
-        .select('aluno_id, situacao')
-        .eq('aula_id', aulaId);
-      if (error) {
-        setErro(error.message);
-        return;
-      }
-      const mapa = {};
-      (p || []).forEach((x) => {
-        mapa[x.aluno_id] = x.situacao;
-      });
-      setPresencas(mapa);
+    if (!aulaId) {
+      setPresencas({});
+      return;
     }
-    carregarPresencas();
-  }, [aulaId]);
+    const mapa = {};
+    todasPresencas
+      .filter((p) => p.aula_id === aulaId)
+      .forEach((p) => {
+        mapa[p.aluno_id] = p.situacao;
+      });
+    setPresencas(mapa);
+  }, [aulaId, todasPresencas]);
 
   async function gerarAulas() {
     const turma = turmas.find((t) => t.id === turmaId);
@@ -162,6 +153,7 @@ export default function Presenca() {
       .eq('turma_id', turmaId)
       .order('data', { ascending: true });
     setAulas(a || []);
+    if (a && a.length > 0) setAulaId(a[0].id);
     alert(
       novas.length +
         ' aula(s) criada(s) nos dias: ' +
@@ -177,7 +169,14 @@ export default function Presenca() {
       { aula_id: aulaId, aluno_id: alunoId, situacao },
       { onConflict: 'aula_id,aluno_id' }
     );
-    if (error) setErro(error.message);
+    if (error) {
+      setErro(error.message);
+      return;
+    }
+    setTodasPresencas((lista) => {
+      const outras = lista.filter((p) => !(p.aula_id === aulaId && p.aluno_id === alunoId));
+      return [...outras, { aula_id: aulaId, aluno_id: alunoId, situacao }];
+    });
   }
 
   const turmaAtual = turmas.find((t) => t.id === turmaId);
@@ -185,27 +184,29 @@ export default function Presenca() {
   function percentual(alunoId) {
     const total = aulas.length;
     if (total === 0) return 0;
-    const presentes = aulas.filter((a) => a.id === aulaId && presencas[alunoId] === 'presente').length;
+    const presentes = todasPresencas.filter(
+      (p) => p.aluno_id === alunoId && p.situacao === 'presente'
+    ).length;
     return Math.round((presentes / total) * 100);
   }
 
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Presença</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Presença</h1>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
 
       {carregando ? (
-        <p className="text-sm text-grafite/50">Carregando turmas…</p>
+        <p className="text-sm texto-suave">Carregando turmas…</p>
       ) : turmas.length === 0 ? (
         <div className="card">
-          <p className="text-sm text-grafite/50">Cadastre uma turma para ver presença.</p>
+          <p className="text-sm texto-suave">Cadastre uma turma para ver presença.</p>
         </div>
       ) : (
         <>
@@ -226,14 +227,16 @@ export default function Presenca() {
               </button>
             </div>
             {turmaAtual && (
-              <p className="mt-3 text-xs text-grafite/55">
+              <p className="mt-3 text-xs texto-suave">
                 Dias da semana cadastrados:{' '}
-                <strong className="text-verde-escuro">{turmaAtual.dias_semana || '—'}</strong>
+                <strong className="text-verde-escuro dark:text-limao">
+                  {turmaAtual.dias_semana || '—'}
+                </strong>
               </p>
             )}
             {aulas.length === 0 ? (
-              <p className="mt-3 text-sm text-grafite/50">
-                Nenhuma aula ainda. Clique em <strong>Gerar aulas da turma</strong>.
+              <p className="mt-3 text-sm texto-suave">
+                Nenhuma aula ainda. Clique em <strong className="texto-titulo">Gerar aulas da turma</strong>.
               </p>
             ) : (
               <label className="campo mt-4 max-w-xs">
@@ -252,18 +255,17 @@ export default function Presenca() {
           {aulaId && (
             <div className="card mb-4">
               {alunos.length === 0 ? (
-                <p className="text-sm text-grafite/50">
-                  Nenhum aluno matriculado nesta turma.
-                </p>
+                <p className="text-sm texto-suave">Nenhum aluno matriculado nesta turma.</p>
               ) : (
                 alunos.map((a) => {
                   const s = presencas[a.id] || '';
                   return (
                     <div
                       key={a.id}
-                      className="flex flex-wrap items-center justify-between gap-3 border-b border-borda py-3 last:border-b-0"
+                      className="flex flex-wrap items-center justify-between gap-3 border-b py-3 last:border-b-0"
+                      style={{ borderColor: 'var(--cor-borda)' }}
                     >
-                      <strong className="text-verde-escuro">{a.nome}</strong>
+                      <strong className="texto-titulo">{a.nome}</strong>
                       <div className="flex flex-wrap gap-1.5">
                         {['presente', 'ausente', 'justificado'].map((op) => {
                           const ativo = s === op;
@@ -273,9 +275,9 @@ export default function Presenca() {
                               key={op}
                               onClick={() => marcar(a.id, op)}
                               style={{
-                                backgroundColor: ativo ? cor.fundo : '#FFFFFF',
-                                color: ativo ? cor.texto : '#303030',
-                                border: `1px solid ${ativo ? cor.fundo : '#E5E5E5'}`,
+                                backgroundColor: ativo ? cor.fundo : 'transparent',
+                                color: ativo ? cor.texto : 'var(--cor-texto)',
+                                border: `1px solid ${ativo ? cor.fundo : 'var(--cor-borda)'}`,
                               }}
                               className="rounded-full px-3 py-1.5 text-xs font-medium"
                             >
@@ -293,7 +295,7 @@ export default function Presenca() {
 
           {aulas.length > 0 && alunos.length > 0 && (
             <div className="card">
-              <strong className="text-verde-escuro">Percentual de presença</strong>
+              <strong className="texto-titulo">Percentual de presença</strong>
               <table className="tabela mt-3">
                 <thead>
                   <tr>
@@ -310,7 +312,13 @@ export default function Presenca() {
                         <td>{a.nome}</td>
                         <td>{aulas.length}</td>
                         <td>
-                          <strong className={pct >= 75 ? 'text-verde-escuro' : 'text-erro'}>
+                          <strong
+                            className={
+                              pct >= 75
+                                ? 'text-verde-escuro dark:text-limao'
+                                : 'text-erro'
+                            }
+                          >
                             {pct}%
                           </strong>
                         </td>

@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { data, moeda } from '../lib/formato.js';
-
-const STATUS = {
-  planejada: 'Planejada',
-  inscricoes_abertas: 'Inscrições abertas',
-  em_andamento: 'Em andamento',
-  concluida: 'Concluída',
-  cancelada: 'Cancelada',
-};
+import { STATUS_TURMA, data, moeda } from '../lib/formato.js';
 
 const VAZIO = {
   curso_id: '',
@@ -26,7 +18,7 @@ const VAZIO = {
 };
 
 export default function Turmas() {
-  const [turmas, setTurmas] = useState([]);
+  const [lista, setLista] = useState([]);
   const [cursos, setCursos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -39,14 +31,14 @@ export default function Turmas() {
     const [t, c] = await Promise.all([
       supabase
         .from('turmas')
-        .select('*, cursos(titulo, carga_horaria)')
+        .select('*, cursos(titulo)')
         .order('criado_em', { ascending: false }),
-      supabase.from('cursos').select('id, titulo').order('titulo'),
+      supabase.from('cursos').select('id, titulo, preco_padrao').order('titulo'),
     ]);
-    if (t.error || c.error) {
-      setErro((t.error || c.error).message);
-    } else {
-      setTurmas(t.data || []);
+    const primeiro = [t, c].find((r) => r.error);
+    if (primeiro) setErro(primeiro.error.message);
+    else {
+      setLista(t.data || []);
       setCursos(c.data || []);
     }
     setCarregando(false);
@@ -56,6 +48,10 @@ export default function Turmas() {
     carregar();
   }, []);
 
+  function mudar(campo, valor) {
+    setForm((f) => ({ ...f, [campo]: valor }));
+  }
+
   function abrirNova() {
     setForm({ ...VAZIO, curso_id: cursos[0]?.id || '' });
   }
@@ -63,23 +59,19 @@ export default function Turmas() {
   function abrirEdicao(t) {
     setForm({
       id: t.id,
-      curso_id: t.curso_id,
+      curso_id: t.curso_id || '',
       codigo: t.codigo || '',
       professor_nome: t.professor_nome || '',
-      modalidade: t.modalidade,
+      modalidade: t.modalidade || 'presencial',
       local: t.local || '',
       data_inicio: t.data_inicio || '',
       data_fim: t.data_fim || '',
       dias_semana: t.dias_semana || '',
       horario: t.horario || '',
-      vagas: t.vagas,
-      valor: t.valor,
-      status: t.status,
+      vagas: t.vagas ?? 12,
+      valor: t.valor ?? 380,
+      status: t.status || 'planejada',
     });
-  }
-
-  function mudar(campo, valor) {
-    setForm((f) => ({ ...f, [campo]: valor }));
   }
 
   async function salvar(e) {
@@ -87,26 +79,23 @@ export default function Turmas() {
     if (!form.curso_id) return;
     setSalvando(true);
     setErro('');
-
     const corpo = {
       curso_id: form.curso_id,
-      codigo: form.codigo?.trim() || '',
-      professor_nome: form.professor_nome?.trim() || '',
+      codigo: form.codigo || '',
+      professor_nome: form.professor_nome || '',
       modalidade: form.modalidade,
-      local: form.local?.trim() || '',
+      local: form.local || '',
       data_inicio: form.data_inicio || null,
       data_fim: form.data_fim || null,
-      dias_semana: form.dias_semana?.trim() || '',
-      horario: form.horario?.trim() || '',
-      vagas: Number(form.vagas) || 0,
+      dias_semana: form.dias_semana || '',
+      horario: form.horario || '',
+      vagas: Number(form.vagas) || 1,
       valor: Number(form.valor) || 0,
       status: form.status,
     };
-
     const resposta = form.id
       ? await supabase.from('turmas').update(corpo).eq('id', form.id)
       : await supabase.from('turmas').insert(corpo);
-
     setSalvando(false);
     if (resposta.error) {
       setErro(resposta.error.message);
@@ -117,7 +106,7 @@ export default function Turmas() {
   }
 
   async function excluir(t) {
-    if (!confirm(`Excluir a turma ${t.codigo || ''}?`)) return;
+    if (!confirm('Excluir esta turma?')) return;
     const { error } = await supabase.from('turmas').delete().eq('id', t.id);
     if (error) {
       setErro(
@@ -133,7 +122,7 @@ export default function Turmas() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Turmas</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Turmas</h1>
         <button
           onClick={abrirNova}
           disabled={cursos.length === 0}
@@ -144,7 +133,7 @@ export default function Turmas() {
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
@@ -164,82 +153,55 @@ export default function Turmas() {
             </label>
             <label className="campo">
               <span className="rotulo">Código da turma</span>
-              <input value={form.codigo || ''} onChange={(e) => mudar('codigo', e.target.value)} />
+              <input value={form.codigo} onChange={(e) => mudar('codigo', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Professor</span>
-              <input
-                value={form.professor_nome || ''}
-                onChange={(e) => mudar('professor_nome', e.target.value)}
-              />
+              <input value={form.professor_nome} onChange={(e) => mudar('professor_nome', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Modalidade</span>
-              <select
-                value={form.modalidade}
-                onChange={(e) => mudar('modalidade', e.target.value)}
-              >
+              <select value={form.modalidade} onChange={(e) => mudar('modalidade', e.target.value)}>
                 <option value="presencial">Presencial</option>
                 <option value="online">Online</option>
               </select>
             </label>
             <label className="campo md:col-span-2">
               <span className="rotulo">Local</span>
-              <input value={form.local || ''} onChange={(e) => mudar('local', e.target.value)} />
+              <input value={form.local} onChange={(e) => mudar('local', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Data de início</span>
-              <input
-                type="date"
-                value={form.data_inicio || ''}
-                onChange={(e) => mudar('data_inicio', e.target.value)}
-              />
+              <input type="date" value={form.data_inicio} onChange={(e) => mudar('data_inicio', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Data de fim</span>
-              <input
-                type="date"
-                value={form.data_fim || ''}
-                onChange={(e) => mudar('data_fim', e.target.value)}
-              />
+              <input type="date" value={form.data_fim} onChange={(e) => mudar('data_fim', e.target.value)} />
             </label>
             <label className="campo md:col-span-2">
               <span className="rotulo">Dias da semana</span>
               <input
-                value={form.dias_semana || ''}
+                value={form.dias_semana}
                 onChange={(e) => mudar('dias_semana', e.target.value)}
                 placeholder="Ex.: Segunda, quarta e sexta"
               />
             </label>
             <label className="campo">
               <span className="rotulo">Horário</span>
-              <input
-                value={form.horario || ''}
-                onChange={(e) => mudar('horario', e.target.value)}
-                placeholder="19h às 21h30"
-              />
+              <input value={form.horario} onChange={(e) => mudar('horario', e.target.value)} placeholder="19h às 21h30" />
             </label>
             <label className="campo">
               <span className="rotulo">Vagas</span>
-              <input
-                type="number"
-                value={form.vagas ?? 12}
-                onChange={(e) => mudar('vagas', e.target.value)}
-              />
+              <input type="number" value={form.vagas} onChange={(e) => mudar('vagas', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Valor (R$)</span>
-              <input
-                type="number"
-                step="0.01"
-                value={form.valor ?? 380}
-                onChange={(e) => mudar('valor', e.target.value)}
-              />
+              <input type="number" step="0.01" value={form.valor} onChange={(e) => mudar('valor', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Status</span>
               <select value={form.status} onChange={(e) => mudar('status', e.target.value)}>
-                {Object.entries(STATUS).map(([v, r]) => (
+                {Object.entries(STATUS_TURMA).map(([v, r]) => (
                   <option key={v} value={v}>
                     {r}
                   </option>
@@ -259,48 +221,48 @@ export default function Turmas() {
       )}
 
       {carregando ? (
-        <p className="text-sm text-grafite/50">Carregando turmas…</p>
-      ) : turmas.length === 0 ? (
+        <p className="text-sm texto-suave">Carregando turmas…</p>
+      ) : lista.length === 0 ? (
         <div className="card">
-          <p className="text-sm text-grafite/50">
-            Nenhuma turma ainda. Clique em <strong>Nova turma</strong>. O curso precisa estar
-            cadastrado antes.
-          </p>
+          <p className="text-sm texto-suave">Nenhuma turma cadastrada.</p>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {turmas.map((t) => (
+          {lista.map((t) => (
             <div key={t.id} className="card">
-              <div className="flex justify-between gap-3">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-semibold text-verde-escuro">
-                    {t.cursos?.titulo || 'Curso removido'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-grafite/60">
+                  <div className="font-semibold texto-titulo">{t.cursos?.titulo || 'Curso removido'}</div>
+                  <div className="mt-0.5 text-xs texto-suave">
                     {t.codigo || 'sem código'} · {t.professor_nome || 'sem professor'}
                   </div>
                 </div>
-                <span className="badge self-start">{STATUS[t.status]}</span>
+                <span className="shrink-0 rounded-full bg-ciano/15 px-2.5 py-0.5 text-[11px] texto-titulo">
+                  {STATUS_TURMA[t.status]}
+                </span>
               </div>
-              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-grafite/50">Período</dt>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt className="texto-suave">Período</dt>
                 <dd>
                   {data(t.data_inicio)} a {data(t.data_fim)}
                 </dd>
-                <dt className="text-grafite/50">Dias</dt>
+                <dt className="texto-suave">Dias</dt>
                 <dd>
                   {t.dias_semana || '—'} · {t.horario || '—'}
                 </dd>
-                <dt className="text-grafite/50">Vagas</dt>
+                <dt className="texto-suave">Vagas</dt>
                 <dd>{t.vagas}</dd>
-                <dt className="text-grafite/50">Valor</dt>
+                <dt className="texto-suave">Valor</dt>
                 <dd>{moeda(t.valor)}</dd>
               </dl>
-              <div className="mt-3 flex justify-end gap-3 border-t border-borda pt-3 text-xs">
-                <button onClick={() => abrirEdicao(t)} className="text-ciano hover:underline">
+              <div
+                className="mt-3 flex justify-end gap-4 border-t pt-3"
+                style={{ borderColor: 'var(--cor-borda)' }}
+              >
+                <button onClick={() => abrirEdicao(t)} className="text-xs text-ciano hover:underline">
                   editar
                 </button>
-                <button onClick={() => excluir(t)} className="text-erro hover:underline">
+                <button onClick={() => excluir(t)} className="text-xs text-erro hover:underline">
                   excluir
                 </button>
               </div>

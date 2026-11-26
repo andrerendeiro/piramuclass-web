@@ -118,14 +118,14 @@ export default function Alunos() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Alunos</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Alunos</h1>
         <button onClick={abrirNovo} className="btn btn-primario">
           Novo aluno
         </button>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
@@ -203,10 +203,10 @@ export default function Alunos() {
         </label>
 
         {carregando ? (
-          <p className="text-sm text-grafite/50">Carregando alunos…</p>
+          <p className="text-sm texto-suave">Carregando alunos…</p>
         ) : lista.length === 0 ? (
-          <p className="text-sm text-grafite/50">
-            Nenhum aluno ainda. Clique em <strong>Novo aluno</strong>.
+          <p className="text-sm texto-suave">
+            Nenhum aluno ainda. Clique em <strong className="texto-titulo">Novo aluno</strong>.
           </p>
         ) : (
           <table className="tabela">
@@ -221,7 +221,7 @@ export default function Alunos() {
             <tbody>
               {filtrada.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="text-sm text-grafite/50">
+                  <td colSpan={4} className="text-sm texto-suave">
                     Nenhum aluno encontrado com "{busca}".
                   </td>
                 </tr>
@@ -229,13 +229,13 @@ export default function Alunos() {
                 filtrada.map((a) => (
                   <tr key={a.id}>
                     <td>
-                      <strong className="text-verde-escuro">{a.nome}</strong>
-                      <div className="text-xs text-grafite/60">{a.cidade || ''}</div>
+                      <strong className="texto-titulo">{a.nome}</strong>
+                      <div className="text-xs texto-suave">{a.cidade || ''}</div>
                     </td>
                     <td>{a.cpf || '—'}</td>
                     <td>
                       {a.email || '—'}
-                      <div className="text-xs text-grafite/60">{a.telefone || ''}</div>
+                      <div className="text-xs texto-suave">{a.telefone || ''}</div>
                     </td>
                     <td className="whitespace-nowrap text-right">
                       <button onClick={() => abrirEdicao(a)} className="text-xs text-ciano hover:underline">

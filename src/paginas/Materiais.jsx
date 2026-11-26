@@ -28,7 +28,10 @@ export default function Materiais() {
         .select('*, cursos(titulo), turmas(codigo)')
         .order('criado_em', { ascending: false }),
       supabase.from('cursos').select('id, titulo').order('titulo'),
-      supabase.from('turmas').select('id, codigo, cursos(titulo)').order('criado_em', { ascending: false }),
+      supabase
+        .from('turmas')
+        .select('id, codigo, cursos(titulo)')
+        .order('criado_em', { ascending: false }),
     ]);
     const primeiro = [m, c, t].find((r) => r.error);
     if (primeiro) {
@@ -140,14 +143,14 @@ export default function Materiais() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Materiais</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Materiais</h1>
         <button onClick={() => setForm({ ...VAZIO })} className="btn btn-primario">
           Novo material
         </button>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
@@ -192,7 +195,7 @@ export default function Materiais() {
               </select>
             </label>
             <label className="campo">
-              <span className="rotulo">Trocar o arquivo</span>
+              <span className="rotulo">Arquivo</span>
               <input type="file" onChange={enviarArquivo} disabled={enviando} />
             </label>
             <label className="campo md:col-span-2">
@@ -207,7 +210,7 @@ export default function Materiais() {
 
           {enviando && <p className="mb-2 text-sm text-ciano">Enviando o arquivo…</p>}
           {form.arquivo_url && !enviando && (
-            <p className="mb-2 text-xs text-grafite/55">
+            <p className="mb-2 text-xs texto-suave">
               Arquivo pronto:{' '}
               <a
                 href={form.arquivo_url}
@@ -224,11 +227,7 @@ export default function Materiais() {
             <button type="button" onClick={() => setForm(null)} className="btn btn-secundario">
               Cancelar
             </button>
-            <button
-              type="submit"
-              className="btn btn-primario"
-              disabled={salvando || enviando}
-            >
+            <button type="submit" className="btn btn-primario" disabled={salvando || enviando}>
               {salvando ? 'Salvando…' : form.id ? 'Salvar' : 'Cadastrar material'}
             </button>
           </div>
@@ -237,10 +236,10 @@ export default function Materiais() {
 
       <div className="card">
         {carregando ? (
-          <p className="text-sm text-grafite/50">Carregando materiais…</p>
+          <p className="text-sm texto-suave">Carregando materiais…</p>
         ) : lista.length === 0 ? (
-          <p className="text-sm text-grafite/50">
-            Nenhum material cadastrado. Clique em <strong>Novo material</strong>.
+          <p className="text-sm texto-suave">
+            Nenhum material cadastrado. Clique em <strong className="texto-titulo">Novo material</strong>.
           </p>
         ) : (
           <table className="tabela">
@@ -256,23 +255,16 @@ export default function Materiais() {
               {lista.map((m) => (
                 <tr key={m.id}>
                   <td>
-                    <strong className="text-verde-escuro">{m.nome}</strong>
+                    <strong className="texto-titulo">{m.nome}</strong>
                   </td>
                   <td>
                     {m.cursos?.titulo || ''}
                     {m.turmas?.codigo ? (
-                      <div className="text-xs text-grafite/60">Turma {m.turmas.codigo}</div>
+                      <div className="text-xs texto-suave">Turma {m.turmas.codigo}</div>
                     ) : null}
                   </td>
                   <td>
-                    <span
-                      className={[
-                        'rounded-full px-2.5 py-0.5 text-xs',
-                        m.visibilidade === 'liberado'
-                          ? 'bg-verde-escuro/10 text-verde-escuro'
-                          : 'bg-ciano/10 text-verde-escuro',
-                      ].join(' ')}
-                    >
+                    <span className="text-xs texto-suave">
                       {m.visibilidade === 'liberado' ? 'Liberado' : 'Interno'}
                     </span>
                   </td>

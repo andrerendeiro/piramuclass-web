@@ -110,29 +110,29 @@ export default function Configuracoes() {
     setAviso('Backup exportado.');
   }
 
-  if (carregando) return <p className="text-sm text-grafite/50">Carregando configurações…</p>;
-  if (!form) return <p className="text-sm text-grafite/50">Não consegui carregar as configurações.</p>;
+  if (carregando) return <p className="text-sm texto-suave">Carregando configurações…</p>;
+  if (!form) return <p className="text-sm texto-suave">Não consegui carregar as configurações.</p>;
 
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Configurações</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Configurações</h1>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
       {aviso && (
-        <div className="mb-4 rounded-lg border border-verde-escuro/30 bg-verde-escuro/5 px-4 py-3 text-sm text-verde-escuro">
+        <div className="mb-4 rounded-lg border border-verde-escuro/30 bg-verde-escuro/5 px-4 py-3 text-sm text-verde-escuro dark:border-limao/30 dark:bg-limao/10 dark:text-limao">
           {aviso}
         </div>
       )}
 
       <form onSubmit={salvar}>
         <div className="card mb-4">
-          <strong className="text-verde-escuro">Dados da escola</strong>
+          <strong className="texto-titulo">Dados da escola</strong>
           <div className="mt-3 grid gap-x-4 md:grid-cols-2">
             <label className="campo">
               <span className="rotulo">Nome</span>
@@ -154,7 +154,7 @@ export default function Configuracoes() {
         </div>
 
         <div className="card mb-4">
-          <strong className="text-verde-escuro">Certificado</strong>
+          <strong className="texto-titulo">Certificado</strong>
 
           <label className="mt-3 flex items-center gap-3">
             <input
@@ -168,7 +168,7 @@ export default function Configuracoes() {
             </span>
           </label>
 
-          <p className="mt-3 text-sm text-grafite/50">
+          <p className="mt-3 text-sm texto-suave">
             Fundo opcional. Envie uma imagem em A4 paisagem (297 × 210 mm). Sem imagem, o fundo
             fica branco.
           </p>
@@ -194,7 +194,7 @@ export default function Configuracoes() {
           </div>
 
           <div className="mt-4 max-w-[520px]">
-            <div className="relative aspect-[1.414/1] w-full overflow-hidden rounded-lg border border-borda bg-white">
+            <div className="relative aspect-[1.414/1] w-full overflow-hidden rounded-lg border" style={{ borderColor: 'var(--cor-borda)' }}>
               {form.fundo_certificado ? (
                 <img
                   src={form.fundo_certificado}
@@ -202,7 +202,7 @@ export default function Configuracoes() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#FCFCFC] p-5 text-center text-[13px] text-grafite/40">
+                <div className="flex h-full w-full items-center justify-center p-5 text-center text-[13px] texto-suave">
                   Sem fundo — o certificado sai em branco
                 </div>
               )}
@@ -225,8 +225,8 @@ export default function Configuracoes() {
       </form>
 
       <div className="card">
-        <strong className="text-verde-escuro">Backup</strong>
-        <p className="mt-2 text-sm text-grafite/50">
+        <strong className="texto-titulo">Backup</strong>
+        <p className="mt-2 text-sm texto-suave">
           Baixe uma cópia de todos os dados do banco em um arquivo JSON. Guarde esse arquivo em
           local seguro.
         </p>

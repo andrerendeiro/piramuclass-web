@@ -106,7 +106,9 @@ export default function Matriculas() {
     setErro('');
 
     const turma = turmas.find((t) => t.id === form.turma_id);
-    const jaPago = form.pago_antecipado === 'sim' && (form.status === 'confirmada' || form.status === 'concluida');
+    const jaPago =
+      form.pago_antecipado === 'sim' &&
+      (form.status === 'confirmada' || form.status === 'concluida');
     const dataPagto = form.data_pagamento || hojeISO();
 
     const corpoMatricula = {
@@ -214,7 +216,7 @@ export default function Matriculas() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Matrículas</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Matrículas</h1>
         <button
           onClick={abrirNova}
           disabled={alunos.length === 0 || turmas.length === 0}
@@ -227,7 +229,7 @@ export default function Matriculas() {
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
@@ -346,9 +348,9 @@ export default function Matriculas() {
 
       <div className="card">
         {carregando ? (
-          <p className="text-sm text-grafite/50">Carregando matrículas…</p>
+          <p className="text-sm texto-suave">Carregando matrículas…</p>
         ) : lista.length === 0 ? (
-          <p className="text-sm text-grafite/50">Nenhuma matrícula ainda.</p>
+          <p className="text-sm texto-suave">Nenhuma matrícula ainda.</p>
         ) : (
           <table className="tabela">
             <thead>
@@ -364,16 +366,16 @@ export default function Matriculas() {
               {lista.map((m) => (
                 <tr key={m.id}>
                   <td>
-                    <strong className="text-verde-escuro">{m.alunos?.nome || 'Aluno removido'}</strong>
-                    <div className="text-xs text-grafite/60">{data(m.data_matricula)}</div>
+                    <strong className="texto-titulo">{m.alunos?.nome || 'Aluno removido'}</strong>
+                    <div className="text-xs texto-suave">{data(m.data_matricula)}</div>
                   </td>
                   <td>
                     {(m.turmas?.codigo || 'sem código') + ' — '}
-                    <span className="text-grafite/70">{m.turmas?.cursos?.titulo || ''}</span>
+                    <span className="texto-suave">{m.turmas?.cursos?.titulo || ''}</span>
                   </td>
                   <td>
                     {moeda(Number(m.valor) - Number(m.desconto))}
-                    <div className="text-xs text-grafite/60">{m.parcelas}x</div>
+                    <div className="text-xs texto-suave">{m.parcelas}x</div>
                   </td>
                   <td>
                     <span className="text-xs">{STATUS[m.status]}</span>

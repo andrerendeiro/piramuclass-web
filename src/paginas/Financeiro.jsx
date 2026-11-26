@@ -120,14 +120,14 @@ export default function Financeiro() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Financeiro</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Financeiro</h1>
         <button onClick={() => setForm({ ...VAZIO })} className="btn btn-primario">
           Novo lançamento
         </button>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
@@ -220,22 +220,22 @@ export default function Financeiro() {
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="card">
-          <div className="text-[11px] uppercase tracking-widest text-grafite/50">Receitas pagas</div>
-          <div className="mt-2 text-2xl font-semibold text-verde-escuro">{moeda(receitasPagas)}</div>
+          <div className="text-[11px] uppercase tracking-widest texto-suave">Receitas pagas</div>
+          <div className="mt-2 text-2xl font-semibold texto-titulo">{moeda(receitasPagas)}</div>
         </div>
         <div className="card">
-          <div className="text-[11px] uppercase tracking-widest text-grafite/50">Despesas pagas</div>
+          <div className="text-[11px] uppercase tracking-widest texto-suave">Despesas pagas</div>
           <div className="mt-2 text-2xl font-semibold text-erro">{moeda(despesasPagas)}</div>
         </div>
         <div className="card">
-          <div className="text-[11px] uppercase tracking-widest text-grafite/50">Saldo</div>
-          <div className="mt-2 text-2xl font-semibold text-verde-escuro">
+          <div className="text-[11px] uppercase tracking-widest texto-suave">Saldo</div>
+          <div className="mt-2 text-2xl font-semibold texto-titulo">
             {moeda(receitasPagas - despesasPagas)}
           </div>
         </div>
         <div className="card">
-          <div className="text-[11px] uppercase tracking-widest text-grafite/50">Em aberto</div>
-          <div className="mt-2 text-2xl font-semibold text-verde-escuro">{moeda(emAberto)}</div>
+          <div className="text-[11px] uppercase tracking-widest texto-suave">Em aberto</div>
+          <div className="mt-2 text-2xl font-semibold texto-titulo">{moeda(emAberto)}</div>
         </div>
       </div>
 
@@ -246,9 +246,9 @@ export default function Financeiro() {
         </label>
 
         {carregando ? (
-          <p className="text-sm text-grafite/50">Carregando lançamentos…</p>
+          <p className="text-sm texto-suave">Carregando lançamentos…</p>
         ) : lista.length === 0 ? (
-          <p className="text-sm text-grafite/50">Nenhum lançamento neste mês.</p>
+          <p className="text-sm texto-suave">Nenhum lançamento neste mês.</p>
         ) : (
           <table className="tabela">
             <thead>
@@ -266,8 +266,8 @@ export default function Financeiro() {
                 return (
                   <tr key={l.id}>
                     <td>
-                      <strong className="text-verde-escuro">{l.descricao}</strong>
-                      <div className="text-xs text-grafite/60">
+                      <strong className="texto-titulo">{l.descricao}</strong>
+                      <div className="text-xs texto-suave">
                         {l.categoria} · {l.tipo === 'receita' ? 'Receita' : 'Despesa'}
                         {l.data_pagamento ? ` · pago em ${data(l.data_pagamento)}` : ''}
                       </div>
@@ -276,7 +276,7 @@ export default function Financeiro() {
                     <td
                       className={
                         l.tipo === 'receita'
-                          ? 'font-medium text-verde-escuro'
+                          ? 'font-medium texto-titulo'
                           : 'font-medium text-erro'
                       }
                     >

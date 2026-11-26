@@ -15,6 +15,12 @@ import Configuracoes from './Configuracoes.jsx';
 export default function Estrutura({ sessao }) {
   const [tela, setTela] = useState('Painel');
   const [nome, setNome] = useState(sessao?.user?.email || '');
+  const [escuro, setEscuro] = useState(() => localStorage.getItem('pir.tema') === 'escuro');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', escuro);
+    localStorage.setItem('pir.tema', escuro ? 'escuro' : 'claro');
+  }, [escuro]);
 
   useEffect(() => {
     let ativo = true;
@@ -37,16 +43,25 @@ export default function Estrutura({ sessao }) {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden md:flex-row">
-      <aside className="flex shrink-0 flex-col border-b border-borda bg-white md:h-screen md:w-64 md:border-b-0 md:border-r">
-        <div className="flex shrink-0 items-center gap-3 border-b border-borda p-5">
+      <aside
+        className="flex shrink-0 flex-col border-b md:h-screen md:w-64 md:border-b-0 md:border-r"
+        style={{ background: 'var(--cor-card)', borderColor: 'var(--cor-borda)' }}
+      >
+        <div
+          className="flex shrink-0 items-center gap-3 border-b p-5"
+          style={{ borderColor: 'var(--cor-borda)' }}
+        >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-verde-escuro">
             <span className="text-lg font-bold text-limao">P</span>
           </div>
           <div>
-            <div className="text-[15px] font-bold leading-none tracking-wider text-verde-escuro">
+            <div
+              className="text-[15px] font-bold leading-none tracking-wider"
+              style={{ color: 'var(--cor-titulo)' }}
+            >
               PIRAMUCLASS
             </div>
-            <div className="mt-1 text-[10px] lowercase tracking-wide text-grafite/55">
+            <div className="mt-1 text-[10px] lowercase tracking-wide" style={{ color: 'var(--cor-suave)' }}>
               aprender. experimentar. criar.
             </div>
           </div>
@@ -60,11 +75,14 @@ export default function Estrutura({ sessao }) {
               className={[
                 'block w-auto rounded-lg px-3 py-2 text-left text-[13px] font-medium md:w-full md:rounded-none md:px-5 md:py-2.5 md:text-sm',
                 tela === item.nome
-                  ? 'bg-ambar/15 text-verde-escuro md:border-r-2 md:border-ambar'
-                  : 'text-grafite hover:bg-fundo-claro',
+                  ? 'bg-ambar/20 font-semibold'
+                  : 'hover:brightness-95',
               ].join(' ')}
+              style={{
+                color: tela === item.nome ? '#F2AD0D' : 'var(--cor-texto)',
+              }}
             >
-              <span className="mr-2 inline-block w-[18px] text-center text-[15px] text-verde-escuro/75">
+              <span className="mr-2 inline-block w-[18px] text-center text-[15px]" style={{ opacity: 0.75 }}>
                 {item.icone}
               </span>
               {item.nome}
@@ -72,11 +90,22 @@ export default function Estrutura({ sessao }) {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-borda p-4">
-          <div className="truncate text-sm font-medium text-verde-escuro">{nome}</div>
-          <div className="mb-3 text-xs capitalize text-grafite/55">administrador</div>
-          <button onClick={sair} className="btn btn-secundario w-full">
+        <div className="shrink-0 border-t p-4" style={{ borderColor: 'var(--cor-borda)' }}>
+          <div className="truncate text-sm font-medium" style={{ color: 'var(--cor-titulo)' }}>
+            {nome}
+          </div>
+          <div className="mb-3 text-xs capitalize" style={{ color: 'var(--cor-suave)' }}>
+            administrador
+          </div>
+          <button onClick={sair} className="btn-secundario w-full">
             Sair
+          </button>
+          <button
+            onClick={() => setEscuro((v) => !v)}
+            className="btn-secundario mt-2 w-full"
+            type="button"
+          >
+            {escuro ? '☀ Modo claro' : '☾ Modo escuro'}
           </button>
         </div>
       </aside>

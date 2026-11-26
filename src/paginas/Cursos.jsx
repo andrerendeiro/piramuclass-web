@@ -3,8 +3,8 @@ import { supabase } from '../lib/supabase.js';
 import { EIXOS, NOMES_EIXO, moeda } from '../lib/formato.js';
 
 const VAZIO = {
-  titulo: '',
   codigo: '',
+  titulo: '',
   chamada: '',
   descricao: '',
   eixo: 'TYPE',
@@ -12,7 +12,7 @@ const VAZIO = {
   nivel: 'Iniciante',
   requisitos: '',
   preco_padrao: 380,
-  status: 'ativo',
+  status: 'rascunho',
 };
 
 export default function Cursos() {
@@ -25,15 +25,9 @@ export default function Cursos() {
   async function carregar() {
     setCarregando(true);
     setErro('');
-    const { data, error } = await supabase
-      .from('cursos')
-      .select('*')
-      .order('titulo', { ascending: true });
-    if (error) {
-      setErro(error.message);
-    } else {
-      setLista(data || []);
-    }
+    const { data, error } = await supabase.from('cursos').select('*').order('titulo');
+    if (error) setErro(error.message);
+    else setLista(data || []);
     setCarregando(false);
   }
 
@@ -41,16 +35,24 @@ export default function Cursos() {
     carregar();
   }, []);
 
-  function abrirNovo() {
-    setForm({ ...VAZIO });
-  }
-
-  function abrirEdicao(curso) {
-    setForm({ ...curso });
-  }
-
   function mudar(campo, valor) {
     setForm((f) => ({ ...f, [campo]: valor }));
+  }
+
+  function abrirEdicao(c) {
+    setForm({
+      id: c.id,
+      codigo: c.codigo || '',
+      titulo: c.titulo || '',
+      chamada: c.chamada || '',
+      descricao: c.descricao || '',
+      eixo: c.eixo || 'TYPE',
+      carga_horaria: c.carga_horaria ?? 16,
+      nivel: c.nivel || '',
+      requisitos: c.requisitos || '',
+      preco_padrao: c.preco_padrao ?? 380,
+      status: c.status || 'rascunho',
+    });
   }
 
   async function salvar(e) {
@@ -58,24 +60,21 @@ export default function Cursos() {
     if (!form.titulo.trim()) return;
     setSalvando(true);
     setErro('');
-
     const corpo = {
+      codigo: form.codigo || '',
       titulo: form.titulo.trim(),
-      codigo: form.codigo?.trim() || '',
-      chamada: form.chamada?.trim() || '',
-      descricao: form.descricao?.trim() || '',
+      chamada: form.chamada || '',
+      descricao: form.descricao || '',
       eixo: form.eixo,
       carga_horaria: Number(form.carga_horaria) || 16,
-      nivel: form.nivel?.trim() || '',
-      requisitos: form.requisitos?.trim() || '',
+      nivel: form.nivel || '',
+      requisitos: form.requisitos || '',
       preco_padrao: Number(form.preco_padrao) || 0,
       status: form.status,
     };
-
     const resposta = form.id
       ? await supabase.from('cursos').update(corpo).eq('id', form.id)
       : await supabase.from('cursos').insert(corpo);
-
     setSalvando(false);
     if (resposta.error) {
       setErro(resposta.error.message);
@@ -85,9 +84,9 @@ export default function Cursos() {
     carregar();
   }
 
-  async function excluir(curso) {
-    if (!confirm(`Excluir o curso "${curso.titulo}"?`)) return;
-    const { error } = await supabase.from('cursos').delete().eq('id', curso.id);
+  async function excluir(c) {
+    if (!confirm(`Excluir o curso "${c.titulo}"?`)) return;
+    const { error } = await supabase.from('cursos').delete().eq('id', c.id);
     if (error) {
       setErro(
         error.code === '23503'
@@ -102,14 +101,14 @@ export default function Cursos() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Cursos</h1>
-        <button onClick={abrirNovo} className="btn btn-primario">
+        <h1 className="text-[22px] font-semibold texto-titulo">Cursos</h1>
+        <button onClick={() => setForm({ ...VAZIO })} className="btn btn-primario">
           Novo curso
         </button>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
@@ -119,30 +118,19 @@ export default function Cursos() {
           <div className="grid gap-x-4 md:grid-cols-2">
             <label className="campo">
               <span className="rotulo">Título</span>
-              <input
-                value={form.titulo || ''}
-                onChange={(e) => mudar('titulo', e.target.value)}
-                required
-              />
+              <input value={form.titulo} onChange={(e) => mudar('titulo', e.target.value)} required />
             </label>
             <label className="campo">
               <span className="rotulo">Código</span>
-              <input value={form.codigo || ''} onChange={(e) => mudar('codigo', e.target.value)} />
+              <input value={form.codigo} onChange={(e) => mudar('codigo', e.target.value)} />
             </label>
             <label className="campo md:col-span-2">
               <span className="rotulo">Chamada</span>
-              <input
-                value={form.chamada || ''}
-                onChange={(e) => mudar('chamada', e.target.value)}
-              />
+              <input value={form.chamada} onChange={(e) => mudar('chamada', e.target.value)} />
             </label>
             <label className="campo md:col-span-2">
               <span className="rotulo">Descrição</span>
-              <textarea
-                rows={2}
-                value={form.descricao || ''}
-                onChange={(e) => mudar('descricao', e.target.value)}
-              />
+              <textarea rows={2} value={form.descricao} onChange={(e) => mudar('descricao', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Eixo</span>
@@ -156,31 +144,19 @@ export default function Cursos() {
             </label>
             <label className="campo">
               <span className="rotulo">Carga horária (h)</span>
-              <input
-                type="number"
-                value={form.carga_horaria ?? 16}
-                onChange={(e) => mudar('carga_horaria', e.target.value)}
-              />
+              <input type="number" value={form.carga_horaria} onChange={(e) => mudar('carga_horaria', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Nível</span>
-              <input value={form.nivel || ''} onChange={(e) => mudar('nivel', e.target.value)} />
+              <input value={form.nivel} onChange={(e) => mudar('nivel', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Preço padrão (R$)</span>
-              <input
-                type="number"
-                step="0.01"
-                value={form.preco_padrao ?? 380}
-                onChange={(e) => mudar('preco_padrao', e.target.value)}
-              />
+              <input type="number" step="0.01" value={form.preco_padrao} onChange={(e) => mudar('preco_padrao', e.target.value)} />
             </label>
             <label className="campo md:col-span-2">
               <span className="rotulo">Requisitos</span>
-              <input
-                value={form.requisitos || ''}
-                onChange={(e) => mudar('requisitos', e.target.value)}
-              />
+              <input value={form.requisitos} onChange={(e) => mudar('requisitos', e.target.value)} />
             </label>
             <label className="campo">
               <span className="rotulo">Status</span>
@@ -203,58 +179,47 @@ export default function Cursos() {
       )}
 
       {carregando ? (
-        <p className="text-sm text-grafite/50">Carregando cursos…</p>
-      ) : lista.length === 0 ? (
-        <div className="card">
-          <p className="text-sm text-grafite/50">
-            Nenhum curso ainda. Clique em <strong>Novo curso</strong> para começar.
-          </p>
-        </div>
+        <p className="text-sm texto-suave">Carregando cursos…</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {EIXOS.map((eixo) => {
             const doEixo = lista.filter((c) => c.eixo === eixo);
-            if (doEixo.length === 0) return null;
             return (
               <div key={eixo} className="card">
                 <div className="flex items-baseline justify-between">
-                  <div className="text-[11px] font-bold tracking-widest text-ambar">{eixo}</div>
-                  <div className="text-xs text-grafite/50">{doEixo.length} cursos</div>
+                  <div className="text-[11px] font-bold tracking-[0.12em] text-ambar">{eixo}</div>
+                  <div className="text-xs texto-suave">{doEixo.length} cursos</div>
                 </div>
-                <div className="mt-1 text-[13px] text-grafite/60">{NOMES_EIXO[eixo]}</div>
-                <div className="mt-3">
-                  {doEixo.map((c) => (
-                    <div
-                      key={c.id}
-                      className="flex justify-between gap-3 border-t border-borda py-3 first:border-t-0 first:pt-0"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-medium text-verde-escuro">{c.titulo}</div>
-                        <div className="mt-0.5 text-xs text-grafite/60">
-                          {c.codigo || 'sem código'} · {c.carga_horaria}h · {c.nivel} ·{' '}
-                          {moeda(c.preco_padrao)}
+                <div className="mt-1 text-[13px] texto-suave">{NOMES_EIXO[eixo]}</div>
+                {doEixo.length === 0 ? (
+                  <p className="mt-3 text-sm texto-suave">Nenhum curso neste eixo.</p>
+                ) : (
+                  <div className="mt-3">
+                    {doEixo.map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex justify-between gap-3 border-t py-3 first:border-t-0 first:pt-0"
+                        style={{ borderColor: 'var(--cor-borda)' }}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-medium texto-titulo">{c.titulo}</div>
+                          <div className="mt-0.5 text-xs texto-suave">
+                            {c.codigo || 'sem código'} · {c.carga_horaria}h · {c.nivel || ''} · {moeda(c.preco_padrao)}
+                          </div>
+                          {c.chamada && <div className="mt-1 text-xs italic texto-suave">{c.chamada}</div>}
                         </div>
-                        {c.chamada && (
-                          <div className="mt-1 text-xs italic text-grafite/50">{c.chamada}</div>
-                        )}
+                        <div className="flex shrink-0 gap-3">
+                          <button onClick={() => abrirEdicao(c)} className="text-xs text-ciano hover:underline">
+                            editar
+                          </button>
+                          <button onClick={() => excluir(c)} className="text-xs text-erro hover:underline">
+                            excluir
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex shrink-0 gap-3 self-start text-xs">
-                        <button
-                          onClick={() => abrirEdicao(c)}
-                          className="text-ciano hover:underline"
-                        >
-                          editar
-                        </button>
-                        <button
-                          onClick={() => excluir(c)}
-                          className="text-erro hover:underline"
-                        >
-                          excluir
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}

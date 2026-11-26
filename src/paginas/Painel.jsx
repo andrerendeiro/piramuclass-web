@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { moeda, data, hojeISO, mesAtual } from '../lib/formato.js';
+import { data, hojeISO, mesAtual, moeda } from '../lib/formato.js';
 
 export default function Painel() {
   const [carregando, setCarregando] = useState(true);
@@ -18,35 +18,19 @@ export default function Painel() {
     async function carregar() {
       setCarregando(true);
       setErro('');
-
       const mes = mesAtual();
       const inicioMes = `${mes}-01`;
 
       const [alunos, turmas, matriculas, receitas, abertos, aulas] = await Promise.all([
         supabase.from('alunos').select('id', { count: 'exact', head: true }).eq('arquivado', false),
         supabase.from('turmas').select('id', { count: 'exact', head: true }).eq('status', 'em_andamento'),
-        supabase
-          .from('matriculas')
-          .select('id', { count: 'exact', head: true })
-          .gte('data_matricula', inicioMes),
-        supabase
-          .from('lancamentos')
-          .select('valor')
-          .eq('tipo', 'receita')
-          .eq('status', 'pago')
-          .gte('data_pagamento', inicioMes),
+        supabase.from('matriculas').select('id', { count: 'exact', head: true }).gte('data_matricula', inicioMes),
+        supabase.from('lancamentos').select('valor').eq('tipo', 'receita').eq('status', 'pago').gte('data_pagamento', inicioMes),
         supabase.from('lancamentos').select('valor').eq('tipo', 'receita').eq('status', 'em_aberto'),
-        supabase
-          .from('aulas')
-          .select('id, data, tema, turmas(codigo, cursos(titulo))')
-          .gte('data', hojeISO())
-          .order('data', { ascending: true })
-          .limit(5),
+        supabase.from('aulas').select('id, data, tema, turmas(codigo, cursos(titulo))').gte('data', hojeISO()).order('data', { ascending: true }).limit(5),
       ]);
 
-      const primeiroErro = [alunos, turmas, matriculas, receitas, abertos, aulas].find(
-        (r) => r.error
-      );
+      const primeiroErro = [alunos, turmas, matriculas, receitas, abertos, aulas].find((r) => r.error);
       if (primeiroErro) {
         setErro(primeiroErro.error.message);
         setCarregando(false);
@@ -65,28 +49,23 @@ export default function Painel() {
       setProximas(aulas.data || []);
       setCarregando(false);
     }
-
     carregar();
   }, []);
 
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Painel</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Painel</h1>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           Não consegui ler os dados: {erro}
-          <div className="mt-1 text-xs text-red-700/70">
-            Confira se rodou o script do banco e se o login foi feito com o usuário criado no
-            Supabase.
-          </div>
         </div>
       )}
 
       {carregando ? (
-        <p className="text-sm text-grafite/50">Carregando os números…</p>
+        <p className="text-sm texto-suave">Carregando os números…</p>
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -98,21 +77,18 @@ export default function Painel() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="card">
-              <strong className="text-verde-escuro">Próximas aulas</strong>
+              <strong className="texto-titulo">Próximas aulas</strong>
               {proximas.length === 0 ? (
-                <p className="mt-3 text-sm text-grafite/50">Nenhuma aula agendada.</p>
+                <p className="mt-3 text-sm texto-suave">Nenhuma aula agendada.</p>
               ) : (
                 <div className="mt-3">
                   {proximas.map((a) => (
-                    <div
-                      key={a.id}
-                      className="flex justify-between gap-3 border-t border-borda py-3 first:border-t-0 first:pt-0"
-                    >
+                    <div key={a.id} className="flex justify-between gap-3 border-t py-3 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--cor-borda)' }}>
                       <div>
-                        <div className="font-medium text-verde-escuro">
+                        <div className="font-medium texto-titulo">
                           {data(a.data)} · {a.tema || 'Aula'}
                         </div>
-                        <div className="mt-0.5 text-xs text-grafite/60">
+                        <div className="mt-0.5 text-xs texto-suave">
                           {a.turmas?.codigo || 'sem código'} — {a.turmas?.cursos?.titulo || ''}
                         </div>
                       </div>
@@ -123,11 +99,9 @@ export default function Painel() {
             </div>
 
             <div className="card">
-              <strong className="text-verde-escuro">Valores em aberto</strong>
-              <div className="mt-3 text-2xl font-semibold text-verde-escuro">
-                {moeda(resumo.emAberto)}
-              </div>
-              <p className="mt-2 text-sm text-grafite/50">Total de receitas a receber.</p>
+              <strong className="texto-titulo">Valores em aberto</strong>
+              <div className="mt-3 text-2xl font-semibold texto-titulo">{moeda(resumo.emAberto)}</div>
+              <p className="mt-2 text-sm texto-suave">Total de receitas a receber.</p>
             </div>
           </div>
         </>
@@ -139,8 +113,8 @@ export default function Painel() {
 function Indicador({ rotulo, valor }) {
   return (
     <div className="card">
-      <div className="text-[11px] uppercase tracking-widest text-grafite/50">{rotulo}</div>
-      <div className="mt-2 text-2xl font-semibold text-verde-escuro">{valor}</div>
+      <div className="text-[11px] uppercase tracking-widest texto-suave">{rotulo}</div>
+      <div className="mt-2 text-2xl font-semibold texto-titulo">{valor}</div>
     </div>
   );
 }

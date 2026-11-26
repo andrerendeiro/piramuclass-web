@@ -122,14 +122,11 @@ export default function Certificados() {
     setCarregando(true);
     setErro('');
 
-    const [cfg] = await Promise.all([
-      supabase.from('configuracoes').select('*').eq('id', 1).maybeSingle(),
-    ]);
-
-    if (cfg.data) {
+    const { data: cfg } = await supabase.from('configuracoes').select('*').eq('id', 1).maybeSingle();
+    if (cfg) {
       setConfig({
-        fundo_certificado: cfg.data.fundo_certificado || '',
-        moldura_certificado: cfg.data.moldura_certificado !== false,
+        fundo_certificado: cfg.fundo_certificado || '',
+        moldura_certificado: cfg.moldura_certificado !== false,
       });
     }
 
@@ -149,23 +146,14 @@ export default function Certificados() {
     const listaMatriculas = matriculas || [];
     const turmaIds = [...new Set(listaMatriculas.map((m) => m.turma_id))];
 
-    const [{ data: aulas }, { data: presencas }, { data: certs }, { data: configFinal }] =
-      await Promise.all([
-        supabase.from('aulas').select('id, turma_id').in('turma_id', turmaIds.length ? turmaIds : ['00000000-0000-0000-0000-000000000000']),
-        supabase.from('presencas').select('aula_id, aluno_id, situacao').eq('situacao', 'presente'),
-        supabase
-          .from('certificados')
-          .select('*')
-          .order('criado_em', { ascending: false }),
-        supabase.from('configuracoes').select('*').eq('id', 1).maybeSingle(),
-      ]);
-
-    if (configFinal) {
-      setConfig({
-        fundo_certificado: configFinal.fundo_certificado || '',
-        moldura_certificado: configFinal.moldura_certificado !== false,
-      });
-    }
+    const [{ data: aulas }, { data: presencas }, { data: certs }] = await Promise.all([
+      supabase
+        .from('aulas')
+        .select('id, turma_id')
+        .in('turma_id', turmaIds.length ? turmaIds : ['00000000-0000-0000-0000-000000000000']),
+      supabase.from('presencas').select('aula_id, aluno_id, situacao').eq('situacao', 'presente'),
+      supabase.from('certificados').select('*').order('criado_em', { ascending: false }),
+    ]);
 
     const aulasPorTurma = {};
     (aulas || []).forEach((a) => {
@@ -198,8 +186,20 @@ export default function Certificados() {
   }, []);
 
   async function emitir(matricula) {
-    setEmitindo(matricula.id);
     setErro('');
+
+    const janela = window.open('', '_blank');
+    if (!janela) {
+      setErro('O navegador bloqueou a janela do certificado. Libere pop-ups para este site.');
+      return;
+    }
+    janela.document.write(
+      '<!doctype html><html><head><meta charset="utf-8"><title>Gerando certificado…</title></head>' +
+        '<body style="font-family:Inter,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#303030">' +
+        '<p>Gerando o certificado…</p></body></html>'
+    );
+
+    setEmitindo(matricula.id);
 
     const codigo = gerarCodigo();
     const aluno = matricula.alunos;
@@ -223,26 +223,22 @@ export default function Certificados() {
     setEmitindo('');
 
     if (error) {
+      janela.close();
       setErro(error.message);
       return;
     }
 
-    abrirCertificado(registro);
+    preencherCertificado(janela, registro);
     carregar();
   }
 
-  function abrirCertificado(registro) {
+  function preencherCertificado(janela, registro) {
     const link = window.location.origin + '/validar?codigo=' + encodeURIComponent(registro.codigo);
     const svg = qrSvg(link);
     const fundo = config.fundo_certificado || '';
     const moldura = config.moldura_certificado !== false;
 
-    const janela = window.open('', '_blank');
-    if (!janela) {
-      setErro('O navegador bloqueou a janela do certificado. Libere pop-ups para este site.');
-      return;
-    }
-
+    janela.document.open();
     janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <title>Certificado — ${registro.aluno_nome}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -352,7 +348,12 @@ export default function Certificados() {
   }
 
   function reimprimir(c) {
-    abrirCertificado({
+    const janela = window.open('', '_blank');
+    if (!janela) {
+      setErro('O navegador bloqueou a janela do certificado. Libere pop-ups para este site.');
+      return;
+    }
+    preencherCertificado(janela, {
       aluno_nome: c.aluno_nome,
       curso_titulo: c.curso_titulo,
       carga_horaria: c.carga_horaria,
@@ -367,24 +368,24 @@ export default function Certificados() {
   return (
     <>
       <div className="mb-6">
-        <h1 className="text-[22px] font-semibold text-verde-escuro">Certificados</h1>
+        <h1 className="text-[22px] font-semibold texto-titulo">Certificados</h1>
       </div>
 
       {erro && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
           {erro}
         </div>
       )}
 
       <div className="card mb-4">
-        <p className="text-sm text-grafite/55">
+        <p className="text-sm texto-suave">
           Emissão em A4 paisagem com código de validação e QR Code. Presença mínima exigida: 75%.
         </p>
 
         {carregando ? (
-          <p className="mt-3 text-sm text-grafite/50">Carregando matrículas…</p>
+          <p className="mt-3 text-sm texto-suave">Carregando matrículas…</p>
         ) : lista.length === 0 ? (
-          <p className="mt-3 text-sm text-grafite/50">Nenhuma matrícula ativa.</p>
+          <p className="mt-3 text-sm texto-suave">Nenhuma matrícula ativa.</p>
         ) : (
           <table className="tabela mt-3">
             <thead>
@@ -401,17 +402,21 @@ export default function Certificados() {
                 return (
                   <tr key={m.id}>
                     <td>
-                      <strong className="text-verde-escuro">{m.alunos?.nome || ''}</strong>
+                      <strong className="texto-titulo">{m.alunos?.nome || ''}</strong>
                     </td>
                     <td>
                       {(m.turmas?.codigo || 'sem código') + ' — '}
-                      <span className="text-grafite/70">{m.turmas?.cursos?.titulo || ''}</span>
+                      <span className="texto-suave">{m.turmas?.cursos?.titulo || ''}</span>
                     </td>
                     <td>
-                      <strong className={pode ? 'text-verde-escuro' : 'text-erro'}>
+                      <strong
+                        className={
+                          pode ? 'text-verde-escuro dark:text-limao' : 'text-erro'
+                        }
+                      >
                         {m.percentual}%
                       </strong>
-                      <div className="text-xs text-grafite/50">
+                      <div className="text-xs texto-suave">
                         {m.totalAulas === 0 ? 'sem aulas geradas' : `${m.totalAulas} aulas`}
                       </div>
                     </td>
@@ -425,7 +430,7 @@ export default function Certificados() {
                           {emitindo === m.id ? 'Emitindo…' : 'Emitir'}
                         </button>
                       ) : (
-                        <span className="text-xs text-grafite/45">Presença insuficiente</span>
+                        <span className="text-xs texto-suave">Presença insuficiente</span>
                       )}
                     </td>
                   </tr>
@@ -438,7 +443,7 @@ export default function Certificados() {
 
       {emitidos.length > 0 && (
         <div className="card">
-          <strong className="text-verde-escuro">Certificados emitidos</strong>
+          <strong className="texto-titulo">Certificados emitidos</strong>
           <table className="tabela mt-3">
             <thead>
               <tr>
