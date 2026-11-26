@@ -36,9 +36,9 @@ export default function Estrutura({ sessao }) {
   }
 
   return (
-    <div className="flex min-h-full flex-col md:flex-row">
-      <aside className="flex shrink-0 flex-col border-b border-borda bg-white md:w-64 md:border-b-0 md:border-r">
-        <div className="flex items-center gap-3 border-b border-borda p-5">
+    <div className="flex h-screen flex-col overflow-hidden md:flex-row">
+      <aside className="flex shrink-0 flex-col border-b border-borda bg-white md:h-screen md:w-64 md:border-b-0 md:border-r">
+        <div className="flex shrink-0 items-center gap-3 border-b border-borda p-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-verde-escuro">
             <span className="text-lg font-bold text-limao">P</span>
           </div>
@@ -72,7 +72,7 @@ export default function Estrutura({ sessao }) {
           ))}
         </nav>
 
-        <div className="border-t border-borda p-4">
+        <div className="shrink-0 border-t border-borda p-4">
           <div className="truncate text-sm font-medium text-verde-escuro">{nome}</div>
           <div className="mb-3 text-xs capitalize text-grafite/55">administrador</div>
           <button onClick={sair} className="btn btn-secundario w-full">
